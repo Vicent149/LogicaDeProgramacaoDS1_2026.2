@@ -2,12 +2,16 @@ import os
 import pandas as pd
 import streamlit as st
 
+
 st.set_page_config(
-    page_title="ibiapaba petshop", page_icon="🐾", layout="wide"
+    page_title="ibiapaba petshop", layout="wide"
 )
 
 arq_clientes = "clientes.txt"
 arq_pets = "pets.txt"
+ARQUIVOS_PRODUTOS = "petshop.csv"
+ARQUIVO_VENDAS = "vendas.csv"
+
 
 
 def carregar_clientes():
@@ -24,12 +28,30 @@ def carregar_pets():
     with open(arq_pets, "r", encoding="utf-8") as arquivo:
       return [linha.strip() for linha in arquivo if linha.strip()]
 
+def carregar_csv(caminho):
+  if os.path.exists(caminho):
+    return pd.read_csv.to_dict(orient="records")
+  return[]
+
+def salvar_csv(caminho, lista):
+  df = pd.DataFrame(lista)
+  df.to_csv(caminho, index=False)
+
+if "produtos" not in st.session_state:
+  st.session_state.vendas = carregar_csv(ARQUIVOS_PRODUTOS)
+if "vendas" not in st.session_state:
+  st.session_state.vendas = carregar_csv(ARQUIVO_VENDAS)
+  
+
+
+
 if "menu_atual" not in st.session_state:
   st.session_state.menu_atual = "Cadastro"
 
 opcoes = [
     ("Cadastro", "Cadastro"),
     ("Agendamento", "Agendamento"),
+    ("Estoque", "Estoque"),
     ("Produtos", "Produtos"),
     ("Relatório", "Relatório"),
 ]
@@ -112,6 +134,37 @@ elif menu == "Agendamento":
     servicos_escolhidos = serviços_e + serviços_v
   if not serviços_e and not serviços_v:
     st.warning("Escolha pelo menos um serviço estético ou veterinário")
+
+elif menu == "Estoque":
+  st.title("Cadastro de estoque")
+
+  nome = st.text_input("Nome do produto")
+  categoria = st.selectbox("Categoria do produto", ["Alimento", "Produtos higienicos", "Brinquedos"])
+  preco  = st.number_input("Preço")
+  estoque = st.number_input("Quantidade do produto")
+
+  if st.button("Salvar produto"):
+    if nome.strip() == "":
+      st.error("Digite o produto")
+    elif preco == 0:
+      st.error("Digite o preço")
+    else:
+      novo_produto = {
+        "nome": nome.strip(),
+        "categoria": categoria,
+        "preço": float(preco),
+        "estoque": int(estoque)
+        }
+    st.session_state.produtos.append(novo_produto)
+    salvar_csv(ARQUIVOS_PRODUTOS, st.session_state.produtos)
+    st.success(f"Produto '{nome} cadastrado com sucesso")
+
+  st.subheader("Produtos em estoque")
+  if len(st.session_state.produtos) > 0:
+    st.dataframe(st.session_state.produtos, use_container_width=True)
+  else:
+    st.info("Nenhum produto cadastrado")
+
 
 elif menu == "Produtos":
   st.title("Venda de Produtos e Alimentos")
