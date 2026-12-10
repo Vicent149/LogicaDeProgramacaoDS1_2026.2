@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Ibiapaba Petshop", page_icon="🐾", layout="wide")
+st.set_page_config(page_title="Ibiapaba Petshop", layout="wide")
 
 arq_clientes = "clientes.txt"
 arq_pets = "pets.txt"
@@ -38,9 +38,12 @@ if "agendamentos" not in st.session_state:
     st.session_state.agendamentos = carregar_csv(ARQUIVO_AGENDAMENTOS)
 
 
-def calcular_total(preco, quantidade):
-    total = preco * quantidade
-    return total
+def calcular_total(preco, quantidade, percentual_desconto=0):
+    subtotal = preco * quantidade
+    desconto = subtotal * percentual_desconto
+    total = subtotal - desconto
+
+    return subtotal, desconto, total
 
 
 PRECOS_SERVICOS = {
@@ -118,8 +121,17 @@ elif pagina == "Agendamento":
             "serviços veterinários", ["consultas de rotina", "vacinação"]
         )
         servicos = servicos_e + servicos_v
-        total = sum(PRECOS_SERVICOS[s] for s in servicos)
 
+        subtotal_servicos = sum(PRECOS_SERVICOS[s] for s in servicos)
+
+        desconto_percentual = 0.10 if "Banho" in servicos and "Tosa" in servicos else 0
+
+        subtotal, desconto, total = calcular_total(
+            subtotal_servicos, 1, desconto_percentual
+        )
+        st.write(f"Subtotal: R$ {subtotal:.2f}")
+        st.write(f"Desconto: R$ {desconto:.2f}")
+        st.write(f"**Total a pagar: R$ {total:.2f}**")
         st.write(f"total dos serviços: R$ {total:.2f}")
 
         if st.button("salvar agendamento", type="primary"):
@@ -171,7 +183,7 @@ elif pagina == "Estoque":
         st.info("nenhum produto cadastrado")
 
 elif pagina == "Produtos":
-    st.title("Venda de Produtos e Alimentos")
+    st.title("venda de produtos e alimentos")
 
     if len(st.session_state.produtos) == 0:
         st.warning("cadastre pelo menos um produto no Estoque antes de vender.")
@@ -192,9 +204,7 @@ elif pagina == "Produtos":
 )
 
         st.write(f"estoque disponível: **{produto_sel['estoque']}** unidades")
-        st.write(
-            f"**Total: R$ {total:.2f}**"
-        )
+        st.write(f"total:R$ {total:.2f}")
 
         if st.button("confirmar Venda", type="primary"):
             if qtd > produto_sel["estoque"]:
@@ -209,3 +219,48 @@ elif pagina == "Produtos":
                 salvar_csv(ARQUIVO_PRODUTOS, st.session_state.produtos)
                 salvar_csv(ARQUIVO_VENDAS, st.session_state.vendas)
                 st.success(f"total:{total:.2f}")
+
+elif pagina == "Relatório" :
+    st.title("relatório ")
+    st.divider()
+
+    vendas = st.session_state.vendas
+    agendamentos = st.session_state.agendamentos
+
+    faturamento_produtos = sum(venda["total"] for venda in vendas)
+
+    faturamento_servicos = sum(agendamento["total"] for agendamento in agendamentos)
+
+    faturamento_total = (faturamento_produtos + faturamento_servicos)
+    quantidade_vendas = len(vendas)
+    quantidade_agendamentos = len(agendamentos)
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("faturamento total", f"R$ {faturamento_total:.2f}")
+    with col2:
+        st.metric("vendas de produtos", quantidade_vendas)
+    with col3:
+        st.metric("agendamentos", quantidade_agendamentos)
+        st.divider()
+        st.subheader("faturamento por categoria")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.metric("produtos", f"R$ {faturamento_produtos:.2f}")
+    with col2:
+        st.metric("serviços", f"R$ {faturamento_servicos:.2f}")
+        st.divider()
+        st.subheader("histórico de vendas")
+    if vendas:
+        st.dataframe(vendas,use_container_width=True)
+    else:
+        st.info("sem vendas")
+        st.divider()
+        st.subheader("historico")
+    if agendamentos:
+        st.dataframe(agendamentos,use_container_width=True)
+    else:
+        st.info("Nenhum agendamento registrado.")
+        st.divider()
+        st.success(
+        f"Faturamento geral do petshop: R$ {faturamento_total:.2f}"
+    )
