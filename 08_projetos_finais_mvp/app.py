@@ -207,7 +207,7 @@ elif pagina == "Estoque":
             escolha = st.selectbox("produto", nomes, key="sel_repor")
             p = procurar(escolha)
 
-            st.write(f"Estoque atual: **{p['estoque']}**")
+            st.write(f"Estoque atual: {p['estoque']}")
             qtd_add = st.number_input("quantidade a adicionar", key="qtd_add")
             novo_preco = st.number_input("Preço (R$)", value=float(p["preco"]), key=f"preco_{escolha}")
 
