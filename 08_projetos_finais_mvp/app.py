@@ -19,18 +19,16 @@ def carregar_linhas(caminho):
     with open(caminho, "r", encoding="utf-8") as arquivo:
         return [linha.strip() for linha in arquivo if linha.strip()]
 
-
 def carregar_csv(caminho):
-    if os.path.exists(caminho):
-        return[]
+    if not os.path.exists(caminho):
+        return []
     try:
         df = pd.read_csv(caminho)
         if df.empty:
-            return[]
-        return df.dict(orient="records")
+            return []
+        return df.to_dict(orient="records")
     except pd.errors.EmptyDataError:
-        return[]
-
+        return []
 
 def salvar_csv(caminho, lista):
     pd.DataFrame(lista).to_csv(caminho, index=False)
@@ -159,12 +157,11 @@ elif pagina == "Agendamento":
                 st.warning("escolha pelo menos um serviço estético ou veterinário.")
             else:
                 st.session_state.agendamentos.append({
-                    "pet": pet,
-                    "servicos": ", ".join(servicos),
-                    "total": round(total, 2),
-                })
-                salvar_csv(ARQUIVO_AGENDAMENTOS, st.session_state.agendamentos)
-                st.success("agendamento salvo com sucesso")
+    "pet": pet,
+    "data": data.strftime("%d/%m/%Y"),
+    "hora": hora.strftime("%H:%M"),
+    "servicos": ", ".join(servicos), "total": round(total, 2),
+})
 
     if st.session_state.agendamentos:
         st.subheader("agendamentos")
@@ -207,7 +204,7 @@ elif pagina == "Estoque":
             escolha = st.selectbox("produto", nomes, key="sel_repor")
             p = procurar(escolha)
 
-            st.write(f"Estoque atual: {p['estoque']}")
+            st.write(f"Estoque atual: **{p['estoque']}**")
             qtd_add = st.number_input("quantidade a adicionar", key="qtd_add")
             novo_preco = st.number_input("Preço (R$)", value=float(p["preco"]), key=f"preco_{escolha}")
 
